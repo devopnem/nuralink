@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=NuraLink
+GenericName=Smartphone Companion
+Comment=Control and manage a Nura (postmarketOS + Phosh) smartphone over SSH
+Exec=nuralink
+Icon=io.github.nuralink.App
+Terminal=false
+Type=Application
+Categories=Utility;System;Network;GTK;
+Keywords=phone;postmarketos;phosh;ssh;nura;sms;contacts;rsync;
+StartupNotify=true
+StartupWMClass=io.github.nuralink.App
