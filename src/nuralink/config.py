@@ -231,7 +231,19 @@ class ConfigManager:
         try:
             raw = json.loads(self.config_path.read_text(encoding="utf-8"))
             if isinstance(raw, dict):
-                return AppConfig.from_dict(raw)
+                cfg = AppConfig.from_dict(raw)
+                migrated = False
+                for m in cfg.macros:
+                    if m.id == "macro-kernel-errors" and "dmesg" in m.command and not m.use_sudo:
+                        m.use_sudo = True
+                        migrated = True
+                if migrated:
+                    self.config = cfg
+                    try:
+                        self.save()
+                    except OSError:
+                        pass
+                return cfg
         except (OSError, json.JSONDecodeError, ValueError):
             pass
         return AppConfig()

@@ -68,5 +68,23 @@ class TestConfigManager(unittest.TestCase):
         mgr2 = ConfigManager(self.cfg_file)
         self.assertEqual(mgr2.config.ui_font_scale, 125)
 
+    def test_migrates_kernel_errors_macro_to_sudo(self) -> None:
+        import json
+        old_cfg = {
+            "active_profile_id": "usb-nura",
+            "macros": [
+                {
+                    "id": "macro-kernel-errors",
+                    "title": "Check Kernel Errors",
+                    "command": "dmesg -l err,crit,alert,emerg -T | tail -n 50",
+                    "use_sudo": False,
+                    "description": "old default",
+                }
+            ],
+        }
+        self.cfg_file.write_text(json.dumps(old_cfg), encoding="utf-8")
+        mgr = ConfigManager(self.cfg_file)
+        self.assertTrue(mgr.config.macros[0].use_sudo)
+
 if __name__ == "__main__":
     unittest.main()

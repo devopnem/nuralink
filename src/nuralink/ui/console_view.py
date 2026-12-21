@@ -184,19 +184,40 @@ class ConsoleView(Gtk.Box):
         self._append_output(f"\n$ {prefix}{cmd}\n")
 
         def _worker() -> None:
+            perm_denied = False
+
+            def _on_line(line: str, is_err: bool) -> None:
+                nonlocal perm_denied
+                if is_err and any(
+                    k in line.lower() for k in ("operation not permitted", "permission denied")
+                ):
+                    perm_denied = True
+                GLib.idle_add(self._append_output, f"[stderr] {line}" if is_err else line)
+
             try:
                 rc = self.window.ssh.run_streaming(
                     cmd,
-                    on_line=lambda line, is_err: GLib.idle_add(self._append_output, f"[stderr] {line}" if is_err else line),
+                    on_line=_on_line,
                     sudo_password=sudo_password,
                     cancel_event=self._cancel_event,
                 )
                 GLib.idle_add(self._finish, rc)
+                if perm_denied and sudo_password is None:
+                    GLib.idle_add(self._prompt_sudo_retry, cmd)
             except Exception as exc:
                 GLib.idle_add(self._append_output, f"\n[error] {exc}\n")
                 GLib.idle_add(self._finish, 1)
 
         threading.Thread(target=_worker, daemon=True).start()
+
+
+    def _prompt_sudo_retry(self, cmd: str) -> None:
+        self.sudo_chk.set_active(True)
+        show_sudo_password_dialog(
+            self.window,
+            f"Retry with sudo: {cmd}",
+            lambda pwd: self._execute(cmd, sudo_password=pwd),
+        )
 
     def _finish(self, rc: int) -> None:
         self.run_btn.set_sensitive(True)
